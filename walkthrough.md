@@ -9,9 +9,9 @@
   - `computeSchedule` holds every computed date to it.
   - `extraLimit` finds the most additional days an activity can take. The box's `max` is set to it, a larger typed number is refused with "At the legal maximum: 10 CD (IRR 66.5), so at most 0 additional days.", and the row shows the note when it is at the limit.
   - IRR 63.8 now warns past 45 CD, and an information line says past 12 CD needs the HoPE's extension.
-- Same rules and dates as the Bidding Document Generator (1d1b4a3).
+- Same rules and dates as the Bidding Document Builder (1d1b4a3).
 - **Verified headless in Chromium:**
-  - 1,464 schedules (every 2026 start date × 4 sets of additional days, with the TUP non-working dates) give the same dates as the Bidding Document Generator, with 0 differences;
+  - 1,464 schedules (every 2026 start date × 4 sets of additional days, with the TUP non-working dates) give the same dates as the Bidding Document Builder, with 0 differences;
   - the 2026-09-21 schedule is within every period;
   - Contract Signing shows the limit note, and 9 typed days are refused;
   - 8 more days of post-qualification show the 63.8 note.
@@ -20,17 +20,17 @@
 ## 2026-11-16 — A schedule can start at the posting (branch `ra12009-fixes`)
 
 - Step 2 has **Schedule starts at: Conference / Posting**. With Posting, the date field becomes "Posting of the Invitation to Bid", the conference row is left out, and the usual periods run from the posting: pre-bid at least 7 CD after (IRR 51.2), deadline 12 CD after the pre-bid (51.2), clarification 10 CD and bulletin 7 CD before the deadline (51.5.1), then working days. The RA 12009 checks read rows by activity, so they run the same.
-- Same option as the Bidding Document Generator (305e07f), so a posting-start schedule exported here imports there correctly: each project saves `startActivity: 1` and its `preprocDate` is then the posting date (the contract bidDocsGenerator already reads). Older saved projects load as Conference.
+- Same option as the Bidding Document Builder (305e07f), so a posting-start schedule exported here imports there correctly: each project saves `startActivity: 1` and its `preprocDate` is then the posting date (the contract bidDocsBuilder already reads). Older saved projects load as Conference.
 - Switching keeps the posting date: to Posting, the field takes the posting date the conference gave; back to Conference, the conference goes 3 CD before the posting, on the previous working day. The anchor row has no additional days.
 - CSV: "Pre-procurement Conference Date" is now "Anchor Date", plus a "Starting Activity" column. The sheet header shows "Starting activity" when it is the posting. `script.js?v=` and `style.css?v=` bumped.
-- Verified headless in Chromium: for every working day of 2026 with extra days, starting at the posting gives the same rows and dates as starting at the conference minus its row (261 dates, 0 differences); a Dec 4, 2026 posting gives the same dates as the Bidding Document Generator; the JSON export imports there with start 1 and no conference date; the form fits at 390 px; PDF on A4 and Folio is one page per schedule. No page errors.
+- Verified headless in Chromium: for every working day of 2026 with extra days, starting at the posting gives the same rows and dates as starting at the conference minus its row (261 dates, 0 differences); a Dec 4, 2026 posting gives the same dates as the Bidding Document Builder; the JSON export imports there with start 1 and no conference date; the form fits at 390 px; PDF on A4 and Folio is one page per schedule. No page errors.
 
 ## 2026-11-15 — RA 12009 Sec. 66: contract approval and Notice to Proceed (branch `ra12009-fixes`)
 
-- Same fix as the Bidding Document Generator (d277b59), by the three-apps rule. The IRR sets no period for these two activities, but **RA 12009 Sec. 66** does: the approving authority acts within 15 CD of receipt of the contract, and the NTP is issued within 3 CD of the approval (checked against the GPPB IRR of RA 12009, 1st Edition, March 30, 2026).
+- Same fix as the Bidding Document Builder (d277b59), by the three-apps rule. The IRR sets no period for these two activities, but **RA 12009 Sec. 66** does: the approving authority acts within 15 CD of receipt of the contract, and the NTP is issued within 3 CD of the approval (checked against the GPPB IRR of RA 12009, 1st Edition, March 30, 2026).
 - Root cause: the NTP was 2 working days after approval, which is 4 CD whenever approval falls on a Thursday or Friday, past the 3 CD limit. It is now 1 working day (maximum column 3), which always fits because IRR 67.3 moves a limit that ends on a day off to the next working day.
 - Two new on-screen checks (RA 12009 Sec. 66): approval within 15 CD of signing, NTP within 3 CD of approval. `script.js?v=` bumped.
-- Verified headless in Chromium: start Oct 22, 2026 gives approval Fri Dec 11 and NTP Mon Dec 14, the same as the Bidding Document Generator, with no findings; adding 2 days to the NTP shows the new Sec. 66 note. No page errors.
+- Verified headless in Chromium: start Oct 22, 2026 gives approval Fri Dec 11 and NTP Mon Dec 14, the same as the Bidding Document Builder, with no findings; adding 2 days to the NTP shows the new Sec. 66 note. No page errors.
 - Note for the record: 45 CD (IRR 54.5) is a maximum from the last day of posting to the bid deadline, not a minimum; the 2026 IRR has no minimum total for the process.
 
 ## 2026-11-01 — Security headers and a CSP
@@ -44,7 +44,7 @@
 
 - Each schedule card now lists the RA 12009 IRR periods it breaks, on screen only (hidden in print and the PDF): pre-bid at least 7 CD after posting and 12 CD before the deadline (51.2), clarification 10 CD / bulletin 7 CD (51.5.1), at most 45 CD from the last day of posting to the deadline (54.5; Infrastructure 50/65 CD noted), evaluation within 7 CD (61.2.5), post-qualification within 12 CD (63.8), award within 10 CD of the resolution (66.2) and 60 CD of the opening (67.1), signing within 10 CD of the Notice of Award (66.5). Below PhP 3M it notes that the pre-bid conference is optional (51.1). A period ending on a non-working day runs to the next working day (67.3). Checked against the GPPB copy of the IRR.
 - The rules text said clarification is "9" days before the deadline; it is 10 since the 2026-10-25 fix. The sheet's header now says "RA 12009 and its IRR".
-- Dates are unchanged (checked in Chrome before and after). These are the same checks as the Bidding Document Generator, which now has this scheduler built in; fixes made there are made here too.
+- Dates are unchanged (checked in Chrome before and after). These are the same checks as the Bidding Document Builder, which now has this scheduler built in; fixes made there are made here too.
 
 ## 2026-10-25 — Clarification deadline follows RA 12009 IRR 51.5.1
 

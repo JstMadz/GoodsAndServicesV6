@@ -17,7 +17,7 @@ A browser-only scheduler for the TUP BAC: from the Pre-Procurement Conference da
 - Working branch: **`ra12009-fixes`** (not `main`).
 
 ## 4. Domain rules (non-negotiable)
-1. **Same fix, three apps:** this scheduler, ConsultingV6 and the scheduler built into bidDocsGenerator (`src/lib/schedule/`) follow the same RA 12009 rules. A rule fix here is made there too.
+1. **Same fix, three apps:** this scheduler, ConsultingV6 and the scheduler built into bidDocsBuilder (`src/lib/schedule/`) follow the same RA 12009 rules. A rule fix here is made there too.
 2. Periods follow the GPPB copy of the RA 12009 IRR (e.g. clarification 10 CD and bulletin 7 CD before the deadline, 51.5.1; pre-bid ≥ 7 CD after posting and ≥ 12 CD before the deadline, 51.2; ≤ 45 CD from last posting to the deadline, 54.5). Cite the IRR section in the commit.
 3. A period ending on a non-working day runs to the next working day (67.3); count-back dates move to the previous working day.
 4. The IRR-break list under each schedule is **screen only**: hidden in print and the PDF.
@@ -35,5 +35,5 @@ A browser-only scheduler for the TUP BAC: from the Pre-Procurement Conference da
 
 ## 7. Before you finish
 - [ ] Dates checked before/after in Chrome; print and PDF on A4 and Folio give one page per schedule
-- [ ] Same rule change made in ConsultingV6 (if it applies) and bidDocsGenerator
+- [ ] Same rule change made in ConsultingV6 (if it applies) and bidDocsBuilder
 - [ ] `walkthrough.md` updated; commit on `ra12009-fixes` citing the IRR section
