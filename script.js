@@ -1,25 +1,28 @@
 "use strict";
 
+// [activity, minimum days, how it is counted, maximum days]. All days are calendar days; a
+// date that falls on a day off moves to the next working day (IRR 67.3).
 const activities = [
-  ["Pre-Procurement Conference", 0, "anchor"],
-  ["Advertisement / Posting of Invitation to Bid", 3, "after-preproc"],
-  ["Pre-Bid Conference", 7, "after-advertisement"],
+  ["Pre-Procurement Conference", 0, "anchor", 2],
+  ["Advertisement / Posting of Invitation to Bid", 3, "after-preproc", 5],
+  ["Pre-Bid Conference", 7, "after-advertisement", 9],
   // RA 12009 IRR 51.5.1: clarifications at least 10 CD, bid bulletins at least 7 CD, before the deadline.
-  ["Last Day of Clarification from Bidders", 10, "before-deadline"],
-  ["Posting of Supplemental Bid Bulletin", 7, "before-deadline"],
+  ["Last Day of Clarification from Bidders", 10, "before-deadline", 12],
+  ["Posting of Supplemental Bid Bulletin", 7, "before-deadline", 9],
   [
     "Deadline of Submission and Receipt of Bids / Bid Opening",
     12,
     "after-prebid",
+    14,
   ],
-  ["Bid Evaluation", 3, "working"],
-  ["Post-Qualification", 5, "working"],
-  ["Approval of Resolution / Issuance of Notice of Award", 3, "working"],
-  ["Contract Preparation and Signing", 5, "working"],
-  ["Approval of Contract by Higher Authority", 3, "working"],
-  // RA 12009 Sec. 66: the NTP within 3 CD of approval. 2 working days broke it after a
-  // Thursday or Friday approval; 1 working day always fits (IRR 67.3 moves a weekend limit).
-  ["Issuance of Notice to Proceed", 1, "working"],
+  // From the bid opening on, each activity is at least 1 CD after the one before, and
+  // additional days take it up to its RA 12009 maximum (MAX_PERIODS).
+  ["Bid Evaluation", 1, "after-previous", 7],
+  ["Post-Qualification", 1, "after-previous", 45],
+  ["Approval of Resolution / Issuance of Notice of Award", 1, "after-previous", 10],
+  ["Contract Preparation and Signing", 1, "after-previous", 10],
+  ["Approval of Contract by Higher Authority", 1, "after-previous", 15],
+  ["Issuance of Notice to Proceed", 1, "after-previous", 3],
 ];
 // RA 12009 maximum periods between activities, by index: [from, to, calendar days, basis,
 // days after "from" the period starts]. Calendar days include weekends and holidays; a last
@@ -106,15 +109,6 @@ function nextWorking(date) {
 function previousWorking(date) {
   let d = new Date(date);
   while (!isWorking(d)) d = shift(d, -1);
-  return d;
-}
-function addWorking(date, days) {
-  let d = new Date(date),
-    count = 0;
-  while (count < days) {
-    d = shift(d, 1);
-    if (isWorking(d)) count++;
-  }
   return d;
 }
 function readable(date) {
@@ -472,7 +466,7 @@ function computeSchedule(anchorISO, adjustments = {}, start = 0, hold = true) {
     deadline = keep(5, nextWorking(shift(prebid, 12 + extraDays(5))), d);
   d[5] = deadline;
   let current = preproc;
-  return activities.map(([activity, days, type], index) => {
+  return activities.map(([activity, days, type, maxDays], index) => {
     let date;
     const extra = extraDays(index);
     if (type === "anchor") date = preproc;
@@ -481,7 +475,7 @@ function computeSchedule(anchorISO, adjustments = {}, start = 0, hold = true) {
     else if (type === "after-prebid") date = deadline;
     else if (type === "before-deadline")
       date = previousWorking(shift(deadline, -(days + extra)));
-    else date = keep(index, addWorking(current, days + extra), d);
+    else date = keep(index, nextWorking(shift(current, days + extra)), d);
     d[index] = date;
     current = date;
     return {
@@ -489,7 +483,7 @@ function computeSchedule(anchorISO, adjustments = {}, start = 0, hold = true) {
       date: readable(date),
       dateValue: date,
       minDays: days,
-      maxDays: days + 2,
+      maxDays,
       extra,
       index,
     };

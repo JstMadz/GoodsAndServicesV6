@@ -1,5 +1,11 @@
 # Walkthrough
 
+## 2026-12-02 — Minimums in calendar days after the bid opening (branch `ra12009-fixes`)
+
+- **Owner's report:** post-qualification seemed to use its maximum, so additional days were no use. Root cause: evaluation, post-qualification, award, signing, approval and NTP counted working days (3, 5, 3, 5, 3, 1) and showed min + 2 as the maximum; 5 working days always span 7 calendar days, so post-qualification always showed its "maximum" 7.
+- **Fix:** from the bid opening on, each activity is at least 1 calendar day after the one before, moved to the next working day; additional days are calendar days, up to the RA 12009 maximum shown in the Maximum days column (7, 45, 10, 10, 15, 3). `addWorking` removed (unused). Rules text updated, `script.js?v=` bumped.
+- Same change as the Bidding Document Builder and ConsultingV6. **Verified:** this code run in Node gives the same dates as the Bidding Document Builder for 1,825 schedules (every 2026 start date × 5 sets of additional days, TUP non-working dates): 0 differences. Opening Dec 1, 2026 → evaluation Dec 2 → post-qualification Dec 3; evaluation takes at most 6 more days, post-qualification 46 (45 CD lands on a Saturday). The page loads with no errors.
+
 ## 2026-11-17 — The schedule stops at each RA 12009 maximum (branch `ra12009-fixes`)
 
 - **Owner's direction:** the scheduler is dynamic up to each legal maximum and strict at it. Periods count calendar days, weekends and holidays included. When a maximum is reached, the additional days stop, with a short note citing the section. IRR 63.8: post-qualification takes 12 CD, and the HoPE may extend it to 45 CD in all; IRR 66.5: 10 CD.
