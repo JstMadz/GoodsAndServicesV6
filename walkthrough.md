@@ -1,5 +1,11 @@
 # Walkthrough
 
+## 2026-12-02 — Clarification and bulletin rows follow the bid deadline only (branch `ra12009-fixes`)
+
+- **Owner's report:** additional days on "Last Day of Clarification" moved it backwards, even before the pre-bid conference. Root cause: the two rows are counted back from the deadline, so their additional days moved them earlier with no floor; later is not allowed (IRR 51.5.1: at least 10 and 7 CD before the deadline, where they already start).
+- **Fix:** these two rows take no additional days (the cell shows "—", as in ConsultingV6), their maximum column is 10 and 7, and totals leave them out. When a holiday cluster pulls both to the same day, the clarifications close a working day before the bulletin. `script.js?v=` bumped.
+- Same change as the Bidding Document Builder. **Verified:** run in Node, the same dates as the Bidding Document Builder, every row in order, for 2,190 schedules (every 2026 start × 6 sets of additional days, incl. days saved on these rows), 0 differences; the page loads with no errors.
+
 ## 2026-12-02 — Minimums in calendar days after the bid opening (branch `ra12009-fixes`)
 
 - **Owner's report:** post-qualification seemed to use its maximum, so additional days were no use. Root cause: evaluation, post-qualification, award, signing, approval and NTP counted working days (3, 5, 3, 5, 3, 1) and showed min + 2 as the maximum; 5 working days always span 7 calendar days, so post-qualification always showed its "maximum" 7.

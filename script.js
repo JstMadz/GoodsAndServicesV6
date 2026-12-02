@@ -7,8 +7,10 @@ const activities = [
   ["Advertisement / Posting of Invitation to Bid", 3, "after-preproc", 5],
   ["Pre-Bid Conference", 7, "after-advertisement", 9],
   // RA 12009 IRR 51.5.1: clarifications at least 10 CD, bid bulletins at least 7 CD, before the deadline.
-  ["Last Day of Clarification from Bidders", 10, "before-deadline", 12],
-  ["Posting of Supplemental Bid Bulletin", 7, "before-deadline", 9],
+  // They are counted back from the deadline on the latest legal day and take no additional
+  // days, so they always fall after the pre-bid conference and in this order.
+  ["Last Day of Clarification from Bidders", 10, "before-deadline", 10],
+  ["Posting of Supplemental Bid Bulletin", 7, "before-deadline", 7],
   [
     "Deadline of Submission and Receipt of Bids / Bid Opening",
     12,
@@ -275,9 +277,7 @@ function renderSchedules() {
 }
 function renderScheduleCard({ project, rows, createdAt }) {
   const start = localDate(project.preprocDate);
-  const totalMin = rows.reduce((sum, row) => sum + row.minDays, 0);
-  const totalMax = rows.reduce((sum, row) => sum + row.maxDays, 0);
-  const totalAdditional = rows.reduce((sum, row) => sum + row.extra, 0);
+  const total = totals(rows);
   const last = rows.at(-1);
   return `<article class="project-schedule" data-id="${project.id}">
     <header class="schedule-brand"><img src="tup_logo.png" alt=""><div><p class="university-name">Technological University of the Philippines – Manila</p><p class="document-name">Goods &amp; Services Procurement Schedule · RA 12009 and its IRR</p></div></header>
@@ -288,14 +288,22 @@ function renderScheduleCard({ project, rows, createdAt }) {
     <div class="table-container table-wrap" role="region" tabindex="0" aria-label="Schedule details. Scroll horizontally to view all columns.">
       <table class="schedule-table"><thead><tr><th scope="col">Procurement activity</th><th scope="col">Minimum days</th><th scope="col">Maximum days</th><th scope="col">Additional days</th><th scope="col">Scheduled date</th><th scope="col">Elapsed calendar days</th></tr></thead>
       <tbody>${rows.map((row) => adjustRow(project, row, rows[0].index, start)).join("")}</tbody>
-      <tfoot><tr class="total-days-row"><th scope="row">TOTAL COUNTED DAYS</th><td>${totalMin.toLocaleString("en-PH")}</td><td>${totalMax.toLocaleString("en-PH")}</td><td>${totalAdditional.toLocaleString("en-PH")}</td><td></td><td>${between(start, last.dateValue).toLocaleString("en-PH")}</td></tr></tfoot></table>
+      <tfoot><tr class="total-days-row"><th scope="row">TOTAL COUNTED DAYS</th><td>${total.min.toLocaleString("en-PH")}</td><td>${total.max.toLocaleString("en-PH")}</td><td>${total.extra.toLocaleString("en-PH")}</td><td></td><td>${between(start, last.dateValue).toLocaleString("en-PH")}</td></tr></tfoot></table>
     </div>
     ${ra12009Notes(rows, project.abc)}
     <footer class="schedule-footer"><div class="signatory"><p>Prepared by:</p><div class="signature-line"></div><strong>Signature over printed name</strong><span>Procurement Office</span></div><div class="document-timestamps"><p><strong>Created:</strong> ${createdAt}</p><p><strong>Printed:</strong> <time class="output-printed-at">Not printed yet</time></p></div></footer>
   </article>`;
 }
+// Totals over the activities that take days; the rows counted back from the deadline are left out.
+function totals(rows) {
+  const counted = rows.filter((row) => !row.countedBack);
+  const sum = (key) => counted.reduce((s, row) => s + row[key], 0);
+  return { min: sum("minDays"), max: sum("maxDays"), extra: sum("extra") };
+}
 // One schedule row. Additional days stop at the legal maximum, and the row says so.
 function adjustRow(project, row, firstIndex, start) {
+  if (row.countedBack)
+    return `<tr><td>${escapeHtml(row.activity)}</td><td>${row.minDays}</td><td>${row.maxDays}</td><td title="Counted back from the bid deadline (RA 12009 IRR 51.5.1).">—</td><td>${row.date}</td><td>${between(start, row.dateValue)}</td></tr>`;
   const anchor = row.index === firstIndex;
   const limit = anchor ? null : extraLimit(project, row.index);
   const max = limit ? limit.max : 3650;
@@ -465,16 +473,22 @@ function computeSchedule(anchorISO, adjustments = {}, start = 0, hold = true) {
     d = [preproc, advertisement, prebid],
     deadline = keep(5, nextWorking(shift(prebid, 12 + extraDays(5))), d);
   d[5] = deadline;
+  // The bulletin answers the clarifications, so they close at least a working day before it,
+  // even when a holiday cluster pulls both back to the same day.
+  const back = (from, days) => previousWorking(shift(from, -days));
+  const bulletin = back(deadline, activities[4][1]);
+  let clarification = back(deadline, activities[3][1]);
+  if (clarification >= bulletin) clarification = back(bulletin, 1);
+  const countedBack = { 3: clarification, 4: bulletin };
   let current = preproc;
   return activities.map(([activity, days, type, maxDays], index) => {
     let date;
-    const extra = extraDays(index);
+    const extra = type === "before-deadline" ? 0 : extraDays(index);
     if (type === "anchor") date = preproc;
     else if (type === "after-preproc") date = advertisement;
     else if (type === "after-advertisement") date = prebid;
     else if (type === "after-prebid") date = deadline;
-    else if (type === "before-deadline")
-      date = previousWorking(shift(deadline, -(days + extra)));
+    else if (type === "before-deadline") date = countedBack[index];
     else date = keep(index, nextWorking(shift(current, days + extra)), d);
     d[index] = date;
     current = date;
@@ -486,15 +500,16 @@ function computeSchedule(anchorISO, adjustments = {}, start = 0, hold = true) {
       maxDays,
       extra,
       index,
+      countedBack: type === "before-deadline",
     };
   }).slice(start);
 }
 // The most additional days an activity can take before a maximum running through it is
 // passed (counted on dates not held to the maximums), and that maximum; null when none
-// limits it. Rows counted back from the deadline move earlier, so no maximum limits them.
+// limits it.
 function extraLimit(project, index) {
   const through = MAX_PERIODS.some(([from, to]) => from < index && index <= to);
-  if (!through || activities[index][2] === "before-deadline") return null;
+  if (!through) return null;
   const start = startOf(project);
   const passed = (extra) => {
     const rows = computeSchedule(project.preprocDate, { ...project.adjustments, [index]: extra }, start, false);
@@ -559,9 +574,7 @@ function exportCsv() {
       project.endTime,
       "Total counted days",
       "",
-      scheduleRows.reduce((sum, item) => sum + item.minDays, 0),
-      scheduleRows.reduce((sum, item) => sum + item.maxDays, 0),
-      scheduleRows.reduce((sum, item) => sum + item.extra, 0),
+      ...Object.values(totals(scheduleRows)),
     ]);
   });
   download(
